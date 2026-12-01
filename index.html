@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#244c45">
+  <title>湯治手帳</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #243832;
+      --muted: #56645b;
+      --green: #244c45;
+      --paper: #fffdf7;
+      --sand: #f4efe2;
+      --line: #d9d3c2;
+      --red: #953f31;
+      --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+      font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+      line-height: 1.6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--sand);
+      background-image: radial-gradient(#55422318 .65px, transparent .65px);
+      background-size: 5px 5px;
+    }
+    h1, h2, h3, p { margin: 0; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button, input, textarea { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid #9a572f; outline-offset: 4px; }
+    .shell { width: min(100% - 36px, 900px); margin-inline: auto; }
+    .banner {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      color: #fffaf0;
+      background: #244c45;
+      border-bottom: 4px solid #a66a48;
+    }
+    .banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .28;
+      z-index: -1;
+      background: repeating-linear-gradient(104deg, transparent 0 4px, #f8efd517 5px 6px);
+    }
+    .banner .shell { position: relative; padding: 30px 0 34px; }
+    .brand { position: relative; z-index: 1; width: fit-content; }
+    .brand h1 { font: 700 clamp(2.3rem, 7vw, 3.5rem)/1.2 var(--serif); letter-spacing: .12em; }
+    .brand p { margin-top: 10px; font-size: .9rem; color: #f0e7d3; }
+    .landscape { position: absolute; inset: 0 0 0 auto; width: min(46%, 330px); overflow: hidden; pointer-events: none; }
+    .moon { position: absolute; top: 18%; right: 17%; width: 41px; aspect-ratio: 1; border-radius: 50%; background: #e6bc87; opacity: .85; }
+    .ridge { position: absolute; width: 100%; height: 100%; bottom: 0; }
+    .ridge.far { background: #759083; clip-path: polygon(0 100%, 39% 45%, 54% 63%, 73% 39%, 100% 81%, 100% 100%); }
+    .ridge.near { background: #3a695d; clip-path: polygon(0 100%, 32% 67%, 49% 83%, 72% 58%, 100% 79%, 100% 100%); }
+    .water { position: absolute; inset: auto 0 0; height: 22%; background: repeating-linear-gradient(0deg, #244c45 0 6px, #518074 7px, #244c45 8px 10px); opacity: .85; }
+    .navigation { background: #faf6eb; border-bottom: 1px solid var(--line); }
+    .navigation .shell { display: flex; gap: 18px; }
+    .navigation button {
+      min-height: 52px;
+      padding: 8px 12px;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      font-weight: 700;
+    }
+    .navigation button[aria-current] { border-color: var(--green); color: var(--green); }
+    main { padding-block: 24px 12px; }
+    .record-layout { display: grid; gap: 20px; align-items: start; }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 2px 0 #ddd4be70, 0 9px 22px #3026150a;
+      padding: 20px;
+      min-width: 0;
+    }
+    .card h2 { font: 700 1.65rem/1.45 var(--serif); letter-spacing: .055em; }
+    .card-header { padding-bottom: 13px; border-bottom: 1px solid var(--line); margin-bottom: 19px; }
+    .card-header time { display: block; color: var(--muted); font-size: .9rem; margin-top: 2px; }
+    .field { margin-bottom: 18px; }
+    label, legend { font-weight: 700; }
+    .label-note { color: var(--muted); font-size: .875rem; font-weight: 400; margin-left: .55em; }
+    input[type="text"], textarea {
+      display: block;
+      width: 100%;
+      background: #fffcf3;
+      color: var(--ink);
+      border: 1px solid #a49a84;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 6px;
+    }
+    input[type="text"] { min-height: 48px; }
+    textarea { min-height: 76px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: #62675b; opacity: 1; }
+    [aria-invalid="true"] { border-color: var(--red) !important; }
+    #recent { margin-top: 8px; }
+    #recent p { color: var(--muted); font-size: .875rem; margin-bottom: 4px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip, .edit, .secondary {
+      min-height: 44px;
+      max-width: 100%;
+      border: 1px solid #aab1a2;
+      border-radius: 6px;
+      background: #f4f1e6;
+      color: var(--green);
+      padding: 7px 12px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .chip { border-radius: 24px; font-size: .9rem; }
+    fieldset { border: 0; margin-inline: 0; padding: 0; min-width: 0; }
+    legend { padding: 0; }
+    .feelings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 6px;
+      border-radius: 7px;
+    }
+    .feeling { position: relative; min-width: 0; }
+    .feeling input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+    .feeling span {
+      display: grid;
+      min-height: 46px;
+      place-items: center;
+      border: 1px solid #aab1a2;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      background: #f7f4eb;
+      font-weight: 600;
+    }
+    .feeling input:checked + span { background: #e0ebe2; border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+    .feeling input:focus-visible + span { outline: 3px solid #9a572f; outline-offset: 2px; }
+    .error { color: var(--red); margin-top: 7px; font-size: .9rem; font-weight: 600; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .primary {
+      flex: 1;
+      min-height: 50px;
+      padding: 9px 16px;
+      border: 1px solid var(--green);
+      border-radius: 6px;
+      background: var(--green);
+      color: #fffdf7;
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+    .primary:hover { background: #173e37; }
+    .secondary:hover, .chip:hover, .edit:hover { background: #e7eddf; }
+    .feedback:empty, .error:empty { display: none; }
+    .feedback { margin-top: 12px; padding: 8px 10px; border-radius: 5px; background: #e6efe5; color: #264b3d; }
+    #history-feedback { margin: 0 0 14px; }
+    .storage-warning { margin-bottom: 14px; padding: 10px 12px; background: #fff4e8; border: 1px solid #dbb69e; border-radius: 6px; }
+    .empty { color: var(--muted); }
+    .entry { padding-block: 12px; }
+    .entry + .entry { border-top: 1px dashed #d4ccb7; }
+    .entry:first-child { padding-top: 0; }
+    .entry:last-child { padding-bottom: 0; }
+    .entry-meta { font-size: .9rem; color: var(--muted); }
+    .entry-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .entry-title { font: 700 1.35rem/1.45 var(--serif); overflow-wrap: anywhere; }
+    .entry-feeling { color: #315d50; font-weight: 700; margin-top: 3px; }
+    .entry-memo { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .edit { flex: none; font-size: .875rem; }
+    .day + .day { margin-top: 24px; }
+    .day-title { margin-bottom: 12px; padding: 4px 10px; background: #eee9dc; border-radius: 4px; font-size: .95rem; }
+    footer { padding-block: 12px 22px; color: var(--muted); font-size: .875rem; }
+    [hidden] { display: none !important; }
+    @media (min-width: 700px) {
+      .banner .shell { padding-block: 42px 46px; }
+      main { padding-top: 28px; }
+      .record-layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+      .card { padding: 25px; }
+      #history-view { max-width: 640px; margin-inline: auto; }
+    }
+    @media (max-width: 370px) {
+      .shell { width: calc(100% - 24px); }
+      .card { padding-inline: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <div class="shell">
+      <div class="brand">
+        <h1>湯治手帳</h1>
+        <p>朝夕の湯と、湯上がりのひとこと。</p>
+      </div>
+      <div class="landscape" aria-hidden="true">
+        <div class="moon"></div><div class="ridge far"></div><div class="ridge near"></div><div class="water"></div>
+      </div>
+    </div>
+  </header>
+  <nav class="navigation" aria-label="手帳のページ">
+    <div class="shell">
+      <button type="button" id="show-record" aria-controls="record-view" aria-current="page">記録する</button>
+      <button type="button" id="show-history" aria-controls="history-view">履歴を見る</button>
+    </div>
+  </nav>
+  <main class="shell">
+    <p class="storage-warning error" id="storage-warning" role="alert" hidden></p>
+    <div id="record-view" class="record-layout">
+      <section class="card" aria-labelledby="form-heading">
+        <header class="card-header">
+          <h2 id="form-heading" tabindex="-1">湯上がりを記録</h2>
+          <time id="form-date"></time>
+        </header>
+        <form id="record-form" novalidate>
+          <div class="field">
+            <label for="bath">浴場名</label>
+            <input id="bath" name="bath" type="text" maxlength="60" placeholder="例　内湯、露天風呂" autocomplete="off" required aria-describedby="bath-error">
+            <p id="bath-error" class="error"></p>
+            <div id="recent" hidden>
+              <p>最近の浴場</p>
+              <div class="chips" id="recent-baths"></div>
+            </div>
+          </div>
+          <fieldset class="field" aria-describedby="feeling-error">
+            <legend>湯上がりの感じ</legend>
+            <div class="feelings" id="feelings">
+              <label class="feeling"><input type="radio" name="feeling" value="ぽかぽか" required><span>ぽかぽか</span></label>
+              <label class="feeling"><input type="radio" name="feeling" value="さっぱり" required><span>さっぱり</span></label>
+              <label class="feeling"><input type="radio" name="feeling" value="ほっとした" required><span>ほっとした</span></label>
+              <label class="feeling"><input type="radio" name="feeling" value="ゆったり" required><span>ゆったり</span></label>
+            </div>
+            <p id="feeling-error" class="error"></p>
+          </fieldset>
+          <div class="field">
+            <label for="memo">ひとことメモ<span class="label-note">任意</span></label>
+            <textarea id="memo" name="memo" maxlength="250" rows="2" placeholder="例　朝いちばんの静かな湯"></textarea>
+          </div>
+          <div class="actions">
+            <button class="primary" id="save" type="submit">記録を保存</button>
+            <button class="secondary" id="cancel-edit" type="button" hidden>取り消す</button>
+          </div>
+          <p id="save-error" class="error" role="alert"></p>
+          <p id="feedback" class="feedback" role="status"></p>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="latest-heading">
+        <header class="card-header"><h2 id="latest-heading">直近の記録</h2></header>
+        <div id="latest"></div>
+      </section>
+    </div>
+    <section id="history-view" class="card" aria-labelledby="history-heading" hidden>
+      <header class="card-header"><h2 id="history-heading" tabindex="-1">これまでの記録</h2></header>
+      <p id="history-feedback" class="feedback" role="status"></p>
+      <div id="history"></div>
+    </section>
+  </main>
+  <footer class="shell">記録は現在のブラウザに保存されます。</footer>
+  <template id="entry-template">
+    <article class="entry">
+      <p class="entry-meta"><time></time></p>
+      <div class="entry-row">
+        <div>
+          <h3 class="entry-title"></h3>
+          <p class="entry-feeling"></p>
+        </div>
+        <button type="button" class="edit">修正する</button>
+      </div>
+      <p class="entry-memo" hidden></p>
+    </article>
+  </template>
+  <script>
+    "use strict";
+
+    const storagePrefix = "toji-techo.record.v1.";
+    const byId = (id) => document.getElementById(id);
+    const form = byId("record-form");
+    const bath = byId("bath");
+    const memo = byId("memo");
+    const choices = Array.from(form.elements.feeling);
+    const feelingValues = new Set(choices.map((input) => input.value));
+    const recent = byId("recent-baths");
+    const dayFormat = new Intl.DateTimeFormat("ja-JP", {
+      year: "numeric", month: "long", day: "numeric", weekday: "short"
+    });
+    const clockFormat = new Intl.DateTimeFormat("ja-JP", {
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+
+    let records = [];
+    let editing = null;
+    let newDraft = null;
+    let page = "record";
+
+    function dayKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function period(date) {
+      const hour = date.getHours();
+      if (hour >= 5 && hour < 11) return "朝";
+      if (hour >= 11 && hour < 16) return "昼";
+      if (hour >= 16 && hour < 19) return "夕方";
+      return "夜";
+    }
+
+    function newestFirst(first, second) {
+      return second.savedAt - first.savedAt || second.ordinal - first.ordinal || second.id.localeCompare(first.id);
+    }
+
+    function readRecords() {
+      const stored = [];
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(storagePrefix)) continue;
+        const raw = localStorage.getItem(key);
+        if (raw === null) continue;
+        const entry = JSON.parse(raw);
+        if (
+          !entry || typeof entry.id !== "string" || key !== storagePrefix + entry.id ||
+          typeof entry.bath !== "string" || !entry.bath.trim() ||
+          !feelingValues.has(entry.feeling) || typeof entry.memo !== "string" ||
+          !Number.isSafeInteger(entry.ordinal) || entry.ordinal < 0 ||
+          typeof entry.savedAt !== "number" || !Number.isFinite(new Date(entry.savedAt).getTime())
+        ) throw new Error("Invalid saved record");
+        stored.push(entry);
+      }
+      return stored.sort(newestFirst);
+    }
+
+    function setStorageWarning(message = "") {
+      const warning = byId("storage-warning");
+      warning.textContent = message;
+      warning.hidden = !message;
+    }
+
+    function showDate(timestamp = Date.now(), includeTime = false) {
+      const time = byId("form-date");
+      const date = new Date(timestamp);
+      time.dateTime = includeTime ? date.toISOString() : dayKey(date);
+      time.textContent = dayFormat.format(date);
+      if (includeTime) time.textContent += `　${clockFormat.format(date)}`;
+    }
+
+    function showPage(target) {
+      page = target;
+      const historyVisible = target === "history";
+      byId("record-view").hidden = historyVisible;
+      byId("history-view").hidden = !historyVisible;
+      const active = byId(historyVisible ? "show-history" : "show-record");
+      const inactive = byId(historyVisible ? "show-record" : "show-history");
+      active.setAttribute("aria-current", "page");
+      inactive.removeAttribute("aria-current");
+      if (!historyVisible && !editing) showDate();
+    }
+
+    function blankState(message) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "empty";
+      paragraph.textContent = message;
+      return paragraph;
+    }
+
+    function createEntry(record, includeDay, source) {
+      const entry = byId("entry-template").content.firstElementChild.cloneNode(true);
+      const date = new Date(record.savedAt);
+      const time = entry.querySelector("time");
+      time.dateTime = date.toISOString();
+      const timeLabel = `${period(date)} ${clockFormat.format(date)}`;
+      time.textContent = includeDay ? `${dayFormat.format(date)}　${timeLabel}` : timeLabel;
+      entry.querySelector(".entry-title").textContent = record.bath;
+      entry.querySelector(".entry-feeling").textContent = record.feeling;
+      const note = entry.querySelector(".entry-memo");
+      note.textContent = record.memo;
+      note.hidden = !record.memo;
+      const edit = entry.querySelector(".edit");
+      edit.setAttribute("aria-label", `${dayFormat.format(date)} ${timeLabel} ${record.bath}の記録を修正する`);
+      edit.addEventListener("click", () => startEdit(record, source));
+      return entry;
+    }
+
+    function renderRecords() {
+      const latest = byId("latest");
+      const history = byId("history");
+      recent.replaceChildren();
+
+      const bathNames = [...new Set(records.map((record) => record.bath))].slice(0, 4);
+      for (const name of bathNames) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.textContent = name;
+        chip.addEventListener("click", () => {
+          bath.value = name;
+          clearBathError();
+          clearMessages();
+        });
+        recent.append(chip);
+      }
+      byId("recent").hidden = bathNames.length === 0;
+
+      if (!records.length) {
+        latest.replaceChildren(blankState("まだ記録がありません。"));
+        history.replaceChildren(blankState("まだ記録がありません。「記録する」から、最初の湯を残せます。"));
+        return;
+      }
+      latest.replaceChildren(createEntry(records[0], true, "record"));
+      const days = new Map();
+      for (const record of records) {
+        const date = new Date(record.savedAt);
+        const key = dayKey(date);
+        if (!days.has(key)) {
+          const group = document.createElement("section");
+          group.className = "day";
+          const heading = document.createElement("h3");
+          heading.className = "day-title";
+          const time = document.createElement("time");
+          time.dateTime = key;
+          time.textContent = dayFormat.format(date);
+          heading.append(time);
+          group.append(heading);
+          days.set(key, group);
+        }
+        days.get(key).append(createEntry(record, false, "history"));
+      }
+      history.replaceChildren(...days.values());
+    }
+
+    function readForm() {
+      return { bath: bath.value, feeling: form.elements.feeling.value, memo: memo.value };
+    }
+
+    function writeForm(values) {
+      bath.value = values.bath;
+      for (const input of choices) input.checked = input.value === values.feeling;
+      memo.value = values.memo;
+    }
+
+    function clearBathError() {
+      byId("bath-error").textContent = "";
+      bath.removeAttribute("aria-invalid");
+    }
+
+    function clearFeelingError() {
+      byId("feeling-error").textContent = "";
+      for (const input of choices) input.removeAttribute("aria-invalid");
+    }
+
+    function clearMessages() {
+      byId("save-error").textContent = "";
+      byId("feedback").textContent = "";
+      byId("history-feedback").textContent = "";
+    }
+
+    function startEdit(record, source) {
+      if (!editing) newDraft = readForm();
+      editing = { record, source };
+      writeForm(record);
+      clearBathError();
+      clearFeelingError();
+      clearMessages();
+      byId("form-heading").textContent = "記録を修正";
+      byId("save").textContent = "修正を保存";
+      byId("cancel-edit").hidden = false;
+      showPage("record");
+      showDate(record.savedAt, true);
+      byId("form-heading").focus();
+    }
+
+    function finishEdit(returnTo, message = "", updateBath = false) {
+      if (updateBath && newDraft.bath === editing.record.bath && records[0]?.id === editing.record.id) {
+        newDraft.bath = records[0].bath;
+      }
+      writeForm(newDraft);
+      editing = null;
+      newDraft = null;
+      clearBathError();
+      clearFeelingError();
+      clearMessages();
+      byId("form-heading").textContent = "湯上がりを記録";
+      byId("save").textContent = "記録を保存";
+      byId("cancel-edit").hidden = true;
+      showPage(returnTo);
+      if (message) byId(returnTo === "history" ? "history-feedback" : "feedback").textContent = message;
+      byId(returnTo === "history" ? "history-heading" : "form-heading").focus();
+    }
+
+    function validate(draft) {
+      if (!draft.bath) {
+        byId("bath-error").textContent = "浴場名を入力してください。";
+        bath.setAttribute("aria-invalid", "true");
+      }
+      if (!draft.feeling) {
+        byId("feeling-error").textContent = "湯上がりの感じを選んでください。";
+        for (const input of choices) input.setAttribute("aria-invalid", "true");
+      }
+      if (!draft.bath || !draft.feeling) {
+        (draft.bath ? choices[0] : bath).focus();
+        return false;
+      }
+      return true;
+    }
+
+    function persistRecord(updated, previous) {
+      const current = readRecords();
+      if (previous) {
+        const index = current.findIndex((record) => record.id === previous.id);
+        if (index < 0) return null;
+        updated.ordinal = current[index].ordinal;
+        current[index] = updated;
+      } else {
+        const sameTime = current.find((record) => record.savedAt === updated.savedAt);
+        updated.ordinal = sameTime ? sameTime.ordinal + 1 : 0;
+        current.push(updated);
+      }
+      localStorage.setItem(storagePrefix + updated.id, JSON.stringify(updated));
+      return current.sort(newestFirst);
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearBathError();
+      clearFeelingError();
+      clearMessages();
+      const draft = readForm();
+      draft.bath = draft.bath.trim();
+      draft.memo = draft.memo.trim();
+      if (!validate(draft)) return;
+
+      const previous = editing?.record;
+      const savedAt = previous?.savedAt ?? Date.now();
+      const updated = {
+        id: previous?.id ?? (globalThis.crypto?.randomUUID?.() ?? `${savedAt}-${Math.random().toString(36).slice(2)}`),
+        savedAt,
+        ...draft
+      };
+      try {
+        const current = persistRecord(updated, previous);
+        if (!current) {
+          byId("save-error").textContent = "元の記録が見つかりません。修正を取り消し、履歴を確認してください。";
+          return;
+        }
+        records = current;
+      } catch {
+        byId("save-error").textContent = "保存できませんでした。入力は残っています。ブラウザの保存設定や空き容量を確認して、もう一度お試しください。";
+        return;
+      }
+
+      setStorageWarning();
+      renderRecords();
+      if (editing) {
+        finishEdit(editing.source, "修正を保存しました。", true);
+        return;
+      }
+      writeForm({ bath: draft.bath, feeling: "", memo: "" });
+      showDate();
+      byId("feedback").textContent = "記録を保存しました。";
+    });
+
+    byId("show-record").addEventListener("click", () => showPage("record"));
+    byId("show-history").addEventListener("click", () => showPage("history"));
+    byId("cancel-edit").addEventListener("click", () => finishEdit(editing.source));
+    bath.addEventListener("input", clearBathError);
+    byId("feelings").addEventListener("change", clearFeelingError);
+    form.addEventListener("input", clearMessages);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && page === "record" && !editing) showDate();
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key !== null && !event.key.startsWith(storagePrefix)) return;
+      try {
+        const previousBath = records[0]?.bath ?? "";
+        records = readRecords();
+        if (!editing && bath.value === previousBath) bath.value = records[0]?.bath ?? "";
+        setStorageWarning();
+        renderRecords();
+      } catch {
+        setStorageWarning("記録を読み込めません。ブラウザの保存設定を確認してください。");
+      }
+    });
+
+    try {
+      records = readRecords();
+      bath.value = records[0]?.bath ?? "";
+    } catch {
+      setStorageWarning("記録を読み込めません。ブラウザの保存設定を確認してください。");
+    }
+    showDate();
+    renderRecords();
+  </script>
+</body>
+</html>
